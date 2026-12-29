@@ -17,25 +17,40 @@
 
     <main>
         <section class="analysis-panel">
+
             <h2>Schach-Analyse</h2>
 
-            <div class="chessboard" id="chessboard">
-                <p>Schachbrett wird geladen ...</p>
+            <div class="chessboard" id="chessboard"></div>
+
+            <div class="move-panel">
+                <h3>Spielstatus</h3>
+                <p id="status">Partie wird geladen ...</p>
             </div>
 
             <div class="move-panel">
-                <h3>Bester Zug</h3>
-                <p id="best-move">Warte auf Stellung ...</p>
+                <h3>Zugverlauf</h3>
+                <p id="move-history">Noch keine Züge</p>
             </div>
+
+            <div class="move-panel">
+                <h3>Stockfish Analyse</h3>
+                <p id="best-move">Engine noch nicht verbunden.</p>
+            </div>
+
+            <div class="controls">
+                <button id="undo">Zug zurück</button>
+                <button id="reset">Neue Partie</button>
+            </div>
+
         </section>
     </main>
 
     <footer>
-        <p>Chess Analyzer | Version 1.0</p>
+        <p>Chess Analyzer | Version 2.0</p>
     </footer>
 
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
     <script src="script.js"></script>
 
 </body>
 </html>
-
