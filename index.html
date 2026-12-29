@@ -4,53 +4,132 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Chess Analyzer</title>
+    <meta name="theme-color" content="#0b1220">
+    <title>ChessAnalyzer 3.0</title>
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
-    <header>
-        <h1>CHESS ANALYZER</h1>
+<header class="topbar">
+    <div>
+        <h1>CHESS<span>ANALYZER</span></h1>
         <p>Advanced Chess Analysis</p>
-    </header>
+    </div>
+    <div class="version">VERSION 3.0</div>
+</header>
 
-    <main>
-        <section class="analysis-panel">
+<main class="container">
 
+    <section class="page-heading">
+        <div>
             <h2>Schach-Analyse</h2>
+            <p>Analysiere deine Stellungen mit Stockfish.</p>
+        </div>
+        <div class="live-indicator">
+            <span class="live-dot"></span>
+            LOCAL ANALYSIS
+        </div>
+    </section>
 
-            <div class="chessboard" id="chessboard"></div>
+    <section class="workspace">
 
-            <div class="move-panel">
-                <h3>Spielstatus</h3>
-                <p id="status">Partie wird geladen ...</p>
+        <div class="board-panel">
+
+            <div class="board-top">
+                <div>
+                    <span class="small-label">AKTUELLE PARTIE</span>
+                    <h3 id="status">Partie wird geladen ...</h3>
+                </div>
+                <span id="turn-indicator" class="turn-indicator">Weiß</span>
             </div>
 
-            <div class="move-panel">
-                <h3>Zugverlauf</h3>
-                <p id="move-history">Noch keine Züge</p>
+            <div class="board-wrapper">
+                <div id="chessboard" class="chessboard"></div>
             </div>
 
-            <div class="move-panel">
-                <h3>Stockfish Analyse</h3>
-                <p id="best-move">Engine noch nicht verbunden.</p>
+            <div id="promotion" class="promotion hidden">
+                <span>Figur auswählen:</span>
+                <div id="promotion-options"></div>
             </div>
 
-            <div class="controls">
-                <button id="undo">Zug zurück</button>
-                <button id="reset">Neue Partie</button>
+            <div class="board-controls">
+                <button id="undo" class="secondary-button">↶ Zug zurück</button>
+                <button id="reset" class="primary-button">Neue Partie</button>
             </div>
 
-        </section>
-    </main>
+        </div>
+
+        <aside class="sidebar">
+
+            <section class="info-card">
+                <div class="card-heading">
+                    <h3>Spielstatus</h3>
+                    <span class="card-icon">◈</span>
+                </div>
+                <p id="status-detail">Weiß ist am Zug.</p>
+                <div class="status-divider"></div>
+                <div class="info-row">
+                    <span>Am Zug</span>
+                    <strong id="current-player">Weiß</strong>
+                </div>
+                <div class="info-row">
+                    <span>Spielzüge</span>
+                    <strong id="move-count">0</strong>
+                </div>
+            </section>
+
+            <section class="info-card">
+                <div class="card-heading">
+                    <h3>Zugverlauf</h3>
+                    <span class="card-icon">⌁</span>
+                </div>
+                <div id="move-history" class="move-history">
+                    Noch keine Züge
+                </div>
+            </section>
+
+            <section class="info-card engine-card">
+                <div class="card-heading">
+                    <h3>Stockfish Analyse</h3>
+                    <span id="engine-indicator" class="engine-indicator">OFFLINE</span>
+                </div>
+
+                <div class="evaluation">
+                    <span class="small-label">STELLUNGSBEWERTUNG</span>
+                    <strong id="evaluation">--</strong>
+                    <p id="evaluation-description">Warte auf Analyse</p>
+                </div>
+
+                <div class="status-divider"></div>
+
+                <div class="engine-result">
+                    <span class="small-label">BESTER ZUG</span>
+                    <strong id="best-move">Noch keine Analyse</strong>
+                </div>
+
+                <div class="info-row">
+                    <span>Analysetiefe</span>
+                    <strong id="engine-depth">--</strong>
+                </div>
+
+                <p id="engine-status" class="engine-status">
+                    Engine wird vorbereitet ...
+                </p>
+            </section>
+
+        </aside>
+
+    </section>
 
     <footer>
-        <p>Chess Analyzer | Version 2.0</p>
+        ChessAnalyzer 3.0 · Powered by chess.js & Stockfish
     </footer>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
-    <script src="script.js"></script>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script src="script.js"></script>
 
 </body>
 </html>
