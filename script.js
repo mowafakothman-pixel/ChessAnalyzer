@@ -30,6 +30,7 @@ let engineReady = false;
 let analysisStarted = false;
 let currentAnalysisFen = null;
 let analysisId = 0;
+let engineBestMove = null;
 
 const symbols = {
     w: {
@@ -141,6 +142,8 @@ function createBoard() {
     updateStatus();
     updateHistory();
     updateControls();
+
+    drawBestMoveArrow();
 }
 
 // =====================================
@@ -496,7 +499,10 @@ function analyzePosition() {
 
     analysisId++;
 
-    const thisAnalysis = analysisId;
+    const fen = game.fen();
+
+    engineBestMove = null;
+    drawBestMoveArrow();
 
     if (game.game_over()) {
 
@@ -514,8 +520,6 @@ function analyzePosition() {
 
     engine.postMessage("stop");
 
-    const fen = game.fen();
-
     currentAnalysisFen = fen;
     analysisStarted = true;
 
@@ -528,9 +532,7 @@ function analyzePosition() {
 
     engine.postMessage("position fen " + fen);
 
-    if (thisAnalysis === analysisId) {
-        engine.postMessage("go depth 12");
-    }
+    engine.postMessage("go depth 12");
 }
 
 // =====================================
@@ -538,6 +540,8 @@ function analyzePosition() {
 // =====================================
 
 function updateEvaluation(message) {
+
+    if (game.fen() !== currentAnalysisFen) return;
 
     const depthMatch = message.match(/\bdepth (\d+)/);
 
@@ -585,6 +589,76 @@ function updateEvaluation(message) {
 }
 
 // =====================================
+// ENGINE-PFEIL
+// =====================================
+
+function drawBestMoveArrow() {
+
+    const oldArrow = board.querySelector(".engine-arrow");
+
+    if (oldArrow) {
+        oldArrow.remove();
+    }
+
+    if (!engineBestMove) return;
+
+    const svgNS = "http://www.w3.org/2000/svg";
+
+    const svg = document.createElementNS(svgNS, "svg");
+
+    svg.classList.add("engine-arrow");
+
+    svg.setAttribute("viewBox", "0 0 800 800");
+    svg.setAttribute("preserveAspectRatio", "none");
+
+    const from = engineBestMove.from;
+    const to = engineBestMove.to;
+
+    const x1 = "abcdefgh".indexOf(from[0]) * 100 + 50;
+    const y1 = (8 - Number(from[1])) * 100 + 50;
+
+    const x2 = "abcdefgh".indexOf(to[0]) * 100 + 50;
+    const y2 = (8 - Number(to[1])) * 100 + 50;
+
+    const defs = document.createElementNS(svgNS, "defs");
+
+    const marker = document.createElementNS(svgNS, "marker");
+
+    marker.setAttribute("id", "engine-arrowhead");
+    marker.setAttribute("markerWidth", "12");
+    marker.setAttribute("markerHeight", "12");
+    marker.setAttribute("refX", "10");
+    marker.setAttribute("refY", "6");
+    marker.setAttribute("orient", "auto");
+    marker.setAttribute("markerUnits", "userSpaceOnUse");
+
+    const arrowHead = document.createElementNS(svgNS, "path");
+
+    arrowHead.setAttribute("d", "M0,0 L12,6 L0,12 Z");
+    arrowHead.setAttribute("fill", "#ff7900");
+
+    marker.appendChild(arrowHead);
+    defs.appendChild(marker);
+    svg.appendChild(defs);
+
+    const line = document.createElementNS(svgNS, "line");
+
+    line.setAttribute("x1", x1);
+    line.setAttribute("y1", y1);
+    line.setAttribute("x2", x2);
+    line.setAttribute("y2", y2);
+
+    line.setAttribute("stroke", "#ff7900");
+    line.setAttribute("stroke-width", "9");
+    line.setAttribute("stroke-linecap", "round");
+    line.setAttribute("marker-end", "url(#engine-arrowhead)");
+
+    svg.appendChild(line);
+
+    board.appendChild(svg);
+}
+
+// =====================================
 // BESTEN ZUG ANZEIGEN
 // =====================================
 
@@ -609,8 +683,15 @@ function displayBestMove(uciMove) {
         return;
     }
 
+    engineBestMove = {
+        from: from,
+        to: to
+    };
+
     bestMoveDisplay.textContent =
         move.san + " (" + from + " → " + to + ")";
+
+    drawBestMoveArrow();
 
     setEngineStatus("Analyse abgeschlossen.");
 }
