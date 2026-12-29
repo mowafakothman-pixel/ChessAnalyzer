@@ -1,644 +1,485 @@
 
-const board = document.getElementById("chessboard");
-const status = document.getElementById("status");
-const statusDetail = document.getElementById("status-detail");
-const historyDisplay = document.getElementById("move-history");
-const bestMoveDisplay = document.getElementById("best-move");
-const evaluationDisplay = document.getElementById("evaluation");
-const evaluationDescription = document.getElementById("evaluation-description");
-const engineStatus = document.getElementById("engine-status");
-const engineIndicator = document.getElementById("engine-indicator");
-const engineDepth = document.getElementById("engine-depth");
-const currentPlayer = document.getElementById("current-player");
-const turnIndicator = document.getElementById("turn-indicator");
-const moveCount = document.getElementById("move-count");
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
 
-const undoButton = document.getElementById("undo");
-const resetButton = document.getElementById("reset");
+:root {
+    --background: #0b1220;
+    --panel: #111c30;
+    --card: #17263d;
+    --border: #263852;
+    --blue: #58a6ff;
+    --text: #e8eef8;
+    --muted: #91a4bf;
+}
 
-const promotionPanel = document.getElementById("promotion");
-const promotionOptions = document.getElementById("promotion-options");
+body {
+    background: var(--background);
+    color: var(--text);
+    font-family: Arial, sans-serif;
+    min-height: 100vh;
+}
 
-const game = new Chess();
+.topbar {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    padding: 22px 5%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
 
-let selectedSquare = null;
-let possibleMoves = [];
-let pendingPromotion = null;
-let lastMove = null;
+.topbar h1 {
+    font-size: 24px;
+    letter-spacing: 2px;
+    color: white;
+}
 
-const symbols = {
-    w: {
-        k: "♔", q: "♕", r: "♖",
-        b: "♗", n: "♘", p: "♙"
-    },
-    b: {
-        k: "♚", q: "♛", r: "♜",
-        b: "♝", n: "♞", p: "♟"
+.topbar h1 span {
+    color: var(--blue);
+}
+
+.topbar p {
+    color: var(--muted);
+    margin-top: 6px;
+    font-size: 13px;
+}
+
+.version {
+    color: var(--blue);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 8px 12px;
+    font-size: 11px;
+    letter-spacing: 1px;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 35px auto;
+    padding: 0 20px;
+}
+
+.page-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+}
+
+.page-heading h2 {
+    font-size: 25px;
+    margin-bottom: 7px;
+}
+
+.page-heading p {
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.live-indicator {
+    color: #7ddba0;
+    font-size: 11px;
+    letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.live-dot {
+    width: 8px;
+    height: 8px;
+    background: #4ade80;
+    border-radius: 50%;
+}
+
+.workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.8fr);
+    gap: 22px;
+    align-items: start;
+}
+
+.board-panel,
+.info-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 15px;
+}
+
+.board-panel {
+    padding: 22px;
+}
+
+.board-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    gap: 10px;
+}
+
+.small-label {
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 1.2px;
+}
+
+.board-top h3 {
+    margin-top: 7px;
+    font-size: 17px;
+}
+
+.turn-indicator {
+    background: #203653;
+    color: var(--blue);
+    border-radius: 7px;
+    padding: 8px 12px;
+    font-size: 12px;
+}
+
+.board-wrapper {
+    width: 100%;
+    max-width: 620px;
+    margin: auto;
+}
+
+.chessboard {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    grid-template-rows: repeat(8, 1fr);
+    overflow: hidden;
+    border: 3px solid #304968;
+    border-radius: 5px;
+}
+
+.square {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(24px, 6.5vw, 58px);
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.square.light {
+    background: #e5e9f0;
+    color: #111827;
+}
+
+.square.dark {
+    background: #6484a5;
+    color: #111827;
+}
+
+.square.selected {
+    background: #e7c75d !important;
+}
+
+.square.possible {
+    box-shadow: inset 0 0 0 4px #58a6ff;
+}
+
+.square.last-move {
+    background: #b7c98b;
+}
+
+.square.possible::after {
+    content: "";
+    position: absolute;
+    width: 24%;
+    height: 24%;
+    border-radius: 50%;
+    background: rgba(15, 75, 120, 0.45);
+}
+
+.square.possible.has-piece::after {
+    width: 88%;
+    height: 88%;
+    background: transparent;
+    border: 4px solid rgba(15, 75, 120, 0.5);
+}
+
+.piece {
+    position: relative;
+    z-index: 1;
+    line-height: 1;
+    pointer-events: none;
+}
+
+.piece.white-piece {
+    color: #fffdf4;
+    text-shadow: -1px -1px 1px #222, 1px 1px 2px #222;
+}
+
+.piece.black-piece {
+    color: #171717;
+    text-shadow: 0 1px 1px #fff;
+}
+
+.coordinates {
+    position: absolute;
+    left: 3px;
+    bottom: 2px;
+    font-size: 10px;
+    opacity: 0.75;
+    pointer-events: none;
+}
+
+.board-controls {
+    display: flex;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.board-controls button {
+    flex: 1;
+    border: none;
+    border-radius: 8px;
+    padding: 13px;
+    color: white;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.primary-button {
+    background: #2563eb;
+}
+
+.secondary-button {
+    background: #263852;
+}
+
+.board-controls button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.info-card {
+    padding: 19px;
+}
+
+.card-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 17px;
+}
+
+.card-heading h3 {
+    font-size: 15px;
+}
+
+.card-icon {
+    color: var(--blue);
+    font-size: 20px;
+}
+
+#status-detail {
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.status-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 15px 0;
+}
+
+.info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 12px;
+    font-size: 13px;
+}
+
+.info-row span {
+    color: var(--muted);
+}
+
+.info-row strong {
+    color: var(--text);
+}
+
+.move-history {
+    min-height: 35px;
+    max-height: 180px;
+    overflow-y: auto;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 2;
+    overflow-wrap: anywhere;
+}
+
+.move-number {
+    color: var(--blue);
+    margin-right: 5px;
+}
+
+.move-entry {
+    display: inline-block;
+    margin-right: 12px;
+}
+
+.engine-indicator {
+    font-size: 10px;
+    color: #fbbf24;
+    background: #3a3020;
+    border-radius: 5px;
+    padding: 6px 8px;
+}
+
+.engine-indicator.ready {
+    color: #7ddba0;
+    background: #183728;
+}
+
+.evaluation {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.evaluation strong {
+    font-size: 32px;
+    color: var(--blue);
+}
+
+.evaluation p {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.engine-result {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.engine-result strong {
+    font-size: 22px;
+    color: #7ddba0;
+}
+
+.engine-status {
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.5;
+    margin-top: 15px;
+}
+
+.promotion {
+    margin-top: 15px;
+    padding: 12px;
+    background: var(--card);
+    border-radius: 9px;
+}
+
+.promotion span {
+    display: block;
+    margin-bottom: 10px;
+    font-size: 13px;
+}
+
+.promotion button {
+    font-size: 30px;
+    padding: 7px 12px;
+    background: #263852;
+    color: white;
+    border: 0;
+    border-radius: 7px;
+    margin-right: 7px;
+    cursor: pointer;
+}
+
+.hidden {
+    display: none !important;
+}
+
+footer {
+    text-align: center;
+    color: #71849f;
+    font-size: 12px;
+    padding: 35px 10px;
+}
+
+@media (max-width: 850px) {
+    .workspace {
+        grid-template-columns: 1fr;
     }
-};
 
-const promotionSymbols = {
-    q: { w: "♕", b: "♛" },
-    r: { w: "♖", b: "♜" },
-    b: { w: "♗", b: "♝" },
-    n: { w: "♘", b: "♞" }
-};
-
-// =====================================
-// SCHACHBRETT
-// =====================================
-
-function createBoard() {
-    board.innerHTML = "";
-
-    const position = game.board();
-    const history = game.history({ verbose: true });
-
-    lastMove = history.length
-        ? history[history.length - 1]
-        : null;
-
-    for (let row = 0; row < 8; row++) {
-        for (let col = 0; col < 8; col++) {
-
-            const square = document.createElement("div");
-
-            square.classList.add("square");
-
-            const isLight = (row + col) % 2 === 0;
-            square.classList.add(isLight ? "light" : "dark");
-
-            const file = "abcdefgh"[col];
-            const rank = 8 - row;
-            const squareName = file + rank;
-
-            const piece = position[row][col];
-
-            if (piece) {
-                const pieceElement = document.createElement("span");
-
-                pieceElement.className =
-                    "piece " +
-                    (piece.color === "w" ? "white-piece" : "black-piece");
-
-                pieceElement.textContent =
-                    symbols[piece.color][piece.type];
-
-                square.appendChild(pieceElement);
-            }
-
-            if (
-                selectedSquare === squareName
-            ) {
-                square.classList.add("selected");
-            }
-
-            const isPossible = possibleMoves.some(
-                move => move.to === squareName
-            );
-
-            if (isPossible) {
-                square.classList.add("possible");
-
-                if (piece) {
-                    square.classList.add("has-piece");
-                }
-            }
-
-            if (
-                lastMove &&
-                (lastMove.from === squareName ||
-                 lastMove.to === squareName)
-            ) {
-                square.classList.add("last-move");
-            }
-
-            // Koordinaten
-            if (col === 0) {
-                const coordinate = document.createElement("span");
-                coordinate.className = "coordinates";
-                coordinate.textContent = rank;
-                square.appendChild(coordinate);
-            }
-
-            if (row === 7) {
-                const coordinate = document.createElement("span");
-                coordinate.className = "coordinates";
-                coordinate.textContent = file;
-                square.appendChild(coordinate);
-            }
-
-            square.addEventListener("click", () => {
-                handleSquareClick(squareName);
-            });
-
-            board.appendChild(square);
-        }
+    .board-wrapper {
+        max-width: 620px;
     }
 
-    updateStatus();
-    updateHistory();
-    updateControls();
-}
-
-// =====================================
-// FIGUREN AUSWÄHLEN UND BEWEGEN
-// =====================================
-
-function handleSquareClick(square) {
-
-    if (game.game_over() || pendingPromotion) {
-        return;
+    .sidebar {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    const piece = game.get(square);
-
-    if (selectedSquare) {
-
-        const choices = possibleMoves.filter(
-            move => move.to === square
-        );
-
-        if (choices.length > 1) {
-            showPromotion(choices);
-            return;
-        }
-
-        if (choices.length === 1) {
-            makeMove(choices[0]);
-            return;
-        }
-
-        if (piece && piece.color === game.turn()) {
-            selectPiece(square);
-            return;
-        }
-
-        selectedSquare = null;
-        possibleMoves = [];
-        createBoard();
-        return;
-    }
-
-    if (piece && piece.color === game.turn()) {
-        selectPiece(square);
-    }
-}
-
-function selectPiece(square) {
-
-    selectedSquare = square;
-
-    possibleMoves = game.moves({
-        square: square,
-        verbose: true
-    });
-
-    createBoard();
-}
-
-function makeMove(move) {
-
-    const result = game.move({
-        from: move.from,
-        to: move.to,
-        promotion: move.promotion || "q"
-    });
-
-    if (!result) {
-        return;
-    }
-
-    selectedSquare = null;
-    possibleMoves = [];
-    pendingPromotion = null;
-
-    hidePromotion();
-
-    createBoard();
-    analyzePosition();
-}
-
-// =====================================
-// BAUERNUMWANDLUNG
-// =====================================
-
-function showPromotion(choices) {
-
-    pendingPromotion = choices;
-
-    promotionOptions.innerHTML = "";
-
-    const color = game.turn();
-
-    choices.forEach(move => {
-
-        const button = document.createElement("button");
-
-        button.textContent =
-            promotionSymbols[move.promotion][color];
-
-        button.addEventListener("click", () => {
-            makeMove(move);
-        });
-
-        promotionOptions.appendChild(button);
-    });
-
-    promotionPanel.classList.remove("hidden");
-}
-
-function hidePromotion() {
-    promotionPanel.classList.add("hidden");
-    promotionOptions.innerHTML = "";
-}
-
-// =====================================
-// SPIELSTATUS
-// =====================================
-
-function updateStatus() {
-
-    const whiteToMove = game.turn() === "w";
-
-    const player = whiteToMove ? "Weiß" : "Schwarz";
-
-    currentPlayer.textContent = player;
-    turnIndicator.textContent = player;
-
-    if (game.in_checkmate()) {
-
-        const winner = whiteToMove ? "Schwarz" : "Weiß";
-
-        status.textContent = "Schachmatt!";
-        statusDetail.textContent = winner + " gewinnt!";
-
-    } else if (game.in_stalemate()) {
-
-        status.textContent = "Remis!";
-        statusDetail.textContent = "Patt – keine legalen Züge.";
-
-    } else if (game.in_draw()) {
-
-        status.textContent = "Remis!";
-        statusDetail.textContent = "Die Partie ist unentschieden.";
-
-    } else if (game.in_check()) {
-
-        status.textContent = "Schach!";
-        statusDetail.textContent = player + " steht im Schach.";
-
-    } else {
-
-        status.textContent = player + " ist am Zug.";
-        statusDetail.textContent = "Die Partie läuft.";
-
-    }
-
-    moveCount.textContent =
-        Math.ceil(game.history().length / 2);
-}
-
-// =====================================
-// ZUGVERLAUF
-// =====================================
-
-function updateHistory() {
-
-    const moves = game.history({ verbose: true });
-
-    historyDisplay.innerHTML = "";
-
-    if (!moves.length) {
-        historyDisplay.textContent = "Noch keine Züge";
-        return;
-    }
-
-    for (let i = 0; i < moves.length; i += 2) {
-
-        const entry = document.createElement("span");
-        entry.className = "move-entry";
-
-        const number = document.createElement("strong");
-        number.className = "move-number";
-        number.textContent = (Math.floor(i / 2) + 1) + ".";
-
-        const white = document.createElement("span");
-        white.textContent = moves[i].san;
-
-        entry.appendChild(number);
-        entry.appendChild(white);
-
-        if (moves[i + 1]) {
-            const black = document.createElement("span");
-            black.textContent = " " + moves[i + 1].san;
-            entry.appendChild(black);
-        }
-
-        historyDisplay.appendChild(entry);
-    }
-
-    historyDisplay.scrollTop = historyDisplay.scrollHeight;
-}
-
-// =====================================
-// BEDIENELEMENTE
-// =====================================
-
-function updateControls() {
-    undoButton.disabled = game.history().length === 0;
-}
-
-undoButton.addEventListener("click", () => {
-
-    const result = game.undo();
-
-    if (!result) return;
-
-    selectedSquare = null;
-    possibleMoves = [];
-    pendingPromotion = null;
-
-    hidePromotion();
-    createBoard();
-    analyzePosition();
-});
-
-resetButton.addEventListener("click", () => {
-
-    game.reset();
-
-    selectedSquare = null;
-    possibleMoves = [];
-    pendingPromotion = null;
-
-    hidePromotion();
-    createBoard();
-    analyzePosition();
-});
-
-// =====================================
-// STOCKFISH ENGINE
-// =====================================
-
-// Kleine, single-threaded Stockfish-Version.
-// Sie benötigt keine besonderen Server-Header.
-
-const ENGINE_BASE =
-    "https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/";
-
-let engine = null;
-let engineReady = false;
-let engineStarted = false;
-let analysisStarted = false;
-let currentAnalysisFen = null;
-
-function setEngineStatus(message) {
-    engineStatus.textContent = message;
-}
-
-function initializeEngine() {
-
-    try {
-
-        setEngineStatus("Stockfish wird geladen ...");
-
-        const workerCode = `
-            self.Module = {
-                locateFile: function(path) {
-                    return "${ENGINE_BASE}" + path;
-                }
-            };
-
-            importScripts(
-                "${ENGINE_BASE}stockfish-19-lite-single.js"
-            );
-        `;
-
-        const blob = new Blob(
-            [workerCode],
-            { type: "application/javascript" }
-        );
-
-        const workerURL = URL.createObjectURL(blob);
-
-        engine = new Worker(workerURL);
-
-        engine.onmessage = handleEngineMessage;
-
-        engine.onerror = function(error) {
-
-            engineReady = false;
-
-            engineIndicator.textContent = "FEHLER";
-            engineIndicator.classList.remove("ready");
-
-            setEngineStatus(
-                "Stockfish konnte nicht geladen werden. " +
-                "Prüfe die Internetverbindung."
-            );
-
-            console.error("Stockfish error:", error);
-        };
-
-        engine.postMessage("uci");
-
-    } catch (error) {
-
-        setEngineStatus("Engine konnte nicht gestartet werden.");
-
-        console.error(error);
+    .engine-card {
+        grid-column: 1 / -1;
     }
 }
 
-// =====================================
-// STOCKFISH ANTWORTEN
-// =====================================
-
-function handleEngineMessage(event) {
-
-    const message = String(event.data).trim();
-
-    if (message === "uciok") {
-
-        engine.postMessage("isready");
-        return;
+@media (max-width: 520px) {
+    .topbar {
+        padding: 18px 15px;
     }
 
-    if (message === "readyok") {
-
-        engineReady = true;
-
-        engineIndicator.textContent = "ONLINE";
-        engineIndicator.classList.add("ready");
-
-        setEngineStatus("Stockfish ist bereit.");
-
-        analyzePosition();
-        return;
+    .topbar h1 {
+        font-size: 19px;
     }
 
-    if (message.startsWith("info ")) {
-
-        if (!analysisStarted) return;
-
-        if (!message.includes(" score ")) return;
-
-        updateEvaluation(message);
-        return;
+    .version {
+        font-size: 9px;
+        padding: 7px;
     }
 
-    if (message.startsWith("bestmove ")) {
+    .container {
+        margin: 22px auto;
+        padding: 0 10px;
+    }
 
-        if (!analysisStarted || !currentAnalysisFen) return;
+    .page-heading h2 {
+        font-size: 21px;
+    }
 
-        const uciMove = message.split(/\s+/)[1];
+    .page-heading p {
+        font-size: 12px;
+    }
 
-        if (!uciMove || uciMove === "(none") {
-            bestMoveDisplay.textContent = "Kein Zug verfügbar";
-            return;
-        }
+    .live-indicator {
+        font-size: 9px;
+    }
 
-        displayBestMove(uciMove);
+    .board-panel {
+        padding: 12px;
+    }
+
+    .square {
+        font-size: clamp(24px, 10vw, 46px);
+    }
+
+    .sidebar {
+        display: flex;
+    }
+
+    .board-controls button {
+        font-size: 12px;
+        padding: 12px 6px;
     }
 }
-
-// =====================================
-// POSITION ANALYSIEREN
-// =====================================
-
-function analyzePosition() {
-
-    if (!engine || !engineReady) {
-        return;
-    }
-
-    if (game.game_over()) {
-
-        bestMoveDisplay.textContent = "Partie beendet";
-        evaluationDescription.textContent = "Endstellung";
-        engineDepth.textContent = "--";
-
-        engine.postMessage("stop");
-        analysisStarted = false;
-        currentAnalysisFen = null;
-
-        return;
-    }
-
-    engine.postMessage("stop");
-
-    const fen = game.fen();
-
-    currentAnalysisFen = fen;
-    analysisStarted = true;
-
-    evaluationDisplay.textContent = "--";
-    evaluationDescription.textContent = "Analyse läuft ...";
-    bestMoveDisplay.textContent = "Berechnung ...";
-    engineDepth.textContent = "--";
-
-    setEngineStatus("Stellung wird analysiert ...");
-
-    engine.postMessage("position fen " + fen);
-
-    // Moderate Analysetiefe für Browser und iPad
-    engine.postMessage("go depth 12");
-}
-
-// =====================================
-// STELLUNGSBEWERTUNG
-// =====================================
-
-function updateEvaluation(message) {
-
-    const depthMatch = message.match(/\bdepth (\d+)/);
-    const scoreMatch = message.match(
-        /\bscore (cp|mate) (-?\d+)/
-    );
-
-    if (depthMatch) {
-        engineDepth.textContent = depthMatch[1];
-    }
-
-    if (!scoreMatch) return;
-
-    const type = scoreMatch[1];
-    let score = Number(scoreMatch[2]);
-
-    // Stockfish bewertet aus Sicht der Seite am Zug.
-    // Wir zeigen die Bewertung aus Sicht von Weiß.
-    if (game.turn() === "b") {
-        score = -score;
-    }
-
-    if (type === "mate") {
-
-        evaluationDisplay.textContent =
-            score > 0
-                ? "Matt +" + score
-                : "Matt " + score;
-
-        evaluationDescription.textContent =
-            "Erzwungenes Matt aus Sicht von Weiß.";
-
-    } else {
-
-        const pawns = score / 100;
-
-        evaluationDisplay.textContent =
-            (pawns > 0 ? "+" : "") + pawns.toFixed(2);
-
-        if (pawns > 0.5) {
-            evaluationDescription.textContent =
-                "Weiß steht besser.";
-        } else if (pawns < -0.5) {
-            evaluationDescription.textContent =
-                "Schwarz steht besser.";
-        } else {
-            evaluationDescription.textContent =
-                "Ungefähr ausgeglichene Stellung.";
-        }
-    }
-}
-
-// =====================================
-// BESTEN ZUG ANZEIGEN
-// =====================================
-
-function displayBestMove(uciMove) {
-
-    // Veraltete Analyse nicht übernehmen
-    if (game.fen() !== currentAnalysisFen) {
-        return;
-    }
-
-    const from = uciMove.substring(0, 2);
-    const to = uciMove.substring(2, 4);
-    const promotion = uciMove.substring(4, 5);
-
-    const temporaryGame = new Chess(currentAnalysisFen);
-
-    const move = temporaryGame.move({
-        from: from,
-        to: to,
-        promotion: promotion || "q"
-    });
-
-    if (!move) {
-        bestMoveDisplay.textContent = "Nicht verfügbar";
-        return;
-    }
-
-    bestMoveDisplay.textContent =
-        move.san + " (" + from + " → " + to + ")";
-
-    setEngineStatus("Analyse abgeschlossen.");
-}
-
-// =====================================
-// START
-// =====================================
-
-createBoard();
-initializeEngine();
